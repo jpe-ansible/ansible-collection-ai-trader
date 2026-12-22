@@ -2,7 +2,8 @@
 - name: Validate AI-Trader settings
   ansible.builtin.assert:
     that:
-      - ai_trader_image is match('^\S+@sha256:[a-f0-9]{64}$')
+      - ai_trader_image is match('^(\S+@sha256:[a-f0-9]{64}|ai-trader:[a-f0-9]{12})$')
+      - "'@' in ai_trader_image or ai_trader_build_host | length > 0"
       - ai_trader_url is match('^https://[^/]+$')
       - ai_trader_database_password is match('^[A-Za-z0-9]{24,}$')
       - ai_trader_egress_domains | length > 0
@@ -19,6 +20,12 @@
     owner: root
     group: root
     mode: '0755'
+
+- name: Provide the locally built image
+  ansible.builtin.include_tasks: image.yml
+  when:
+    - "'@' not in ai_trader_image"
+    - not ansible_check_mode
 
 - name: Create the AI-Trader database directory
   ansible.builtin.file:

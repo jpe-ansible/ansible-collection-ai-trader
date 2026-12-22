@@ -3,7 +3,7 @@
   hosts: localhost
   connection: local
   gather_facts: false
-  vars_files: [../roles/ai_trader/defaults/main.yml]
+  vars_files: [../roles/ai_trader/defaults/main.yml, vars/image.yml]
   vars:
     ansible_managed: Ansible managed
     ai_trader_templates: "{{ playbook_dir }}/../roles/ai_trader/templates"

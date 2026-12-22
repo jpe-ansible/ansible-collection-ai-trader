@@ -1,0 +1,80 @@
+---
+- name: Look for the AI-Trader image on the host
+  community.docker.docker_image_info:
+    name: "{{ ai_trader_image }}"
+  register: ai_trader_present_image
+
+# No become on the build host: a privileged fetch reads the whole archive into memory.
+- name: Build the AI-Trader image on the build host and load it here
+  when: ai_trader_present_image.images | length == 0
+  block:
+    - name: Create the build directory
+      ansible.builtin.tempfile:
+        state: directory
+      register: ai_trader_build_dir
+      delegate_to: "{{ ai_trader_build_host }}"
+      become: false
+
+    - name: Create the transfer directory
+      ansible.builtin.tempfile:
+        state: directory
+      register: ai_trader_transfer_dir
+      delegate_to: localhost
+      become: false
+
+    - name: Copy the Dockerfile to the build host
+      ansible.builtin.copy:
+        src: image/Dockerfile
+        dest: "{{ ai_trader_build_dir.path }}/Dockerfile"
+        mode: '0644'
+      delegate_to: "{{ ai_trader_build_host }}"
+      become: false
+
+    - name: Build the image into an archive
+      community.docker.docker_image_build:
+        name: "{{ ai_trader_image }}"
+        path: "{{ ai_trader_build_dir.path }}"
+        outputs:
+          - type: docker
+            dest: "{{ ai_trader_build_dir.path }}/image.tar"
+      delegate_to: "{{ ai_trader_build_host }}"
+      become: false
+
+    - name: Fetch the archive
+      ansible.builtin.fetch:
+        src: "{{ ai_trader_build_dir.path }}/image.tar"
+        dest: "{{ ai_trader_transfer_dir.path }}/image.tar"
+        flat: true
+      delegate_to: "{{ ai_trader_build_host }}"
+      become: false
+
+    - name: Copy the archive to the host
+      ansible.builtin.copy:
+        src: "{{ ai_trader_transfer_dir.path }}/image.tar"
+        dest: "{{ ai_trader_project_dir }}/image.tar"
+        mode: '0600'
+
+    - name: Load the image
+      community.docker.docker_image_load:
+        path: "{{ ai_trader_project_dir }}/image.tar"
+  always:
+    - name: Remove the build directory
+      ansible.builtin.file:
+        path: "{{ ai_trader_build_dir.path }}"
+        state: absent
+      delegate_to: "{{ ai_trader_build_host }}"
+      become: false
+      when: ai_trader_build_dir.path is defined
+
+    - name: Remove the transfer directory
+      ansible.builtin.file:
+        path: "{{ ai_trader_transfer_dir.path }}"
+        state: absent
+      delegate_to: localhost
+      become: false
+      when: ai_trader_transfer_dir.path is defined
+
+    - name: Remove the archive
+      ansible.builtin.file:
+        path: "{{ ai_trader_project_dir }}/image.tar"
+        state: absent

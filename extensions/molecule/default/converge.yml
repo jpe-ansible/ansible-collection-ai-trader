@@ -2,6 +2,5 @@
 - name: Validate the AI-Trader network contract
   ansible.builtin.import_playbook: ../../../tests/render.yml
   vars:
-    ai_trader_image: registry.example.com/ai-trader@sha256:0000000000000000000000000000000000000000000000000000000000000000
     ai_trader_url: https://trader.example.com
     ai_trader_database_password: examplepasswordexample01

@@ -37,6 +37,7 @@ jobs:
         ANSIBLE_ROLES_PATH=roles ansible-playbook -i localhost, tests/syntax.yml --syntax-check
         ansible-playbook -i localhost, tests/front.yml
         ansible-playbook -i localhost, tests/egress.yml
+        ANSIBLE_ROLES_PATH=roles ansible-playbook -i localhost, tests/image.yml
 
   gate:
     needs: collection

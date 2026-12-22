@@ -1,4 +1,9 @@
 ---
+# Inventory host that builds the image. It needs Docker with Buildx and the internet.
+ai_trader_build_host: ''
+# The tag names the Dockerfile's content, so a changed Dockerfile is a new image.
+ai_trader_image: "ai-trader:{{ (lookup('ansible.builtin.file', 'image/Dockerfile') | hash('sha256'))[:12] }}"
+
 # Trading accounts the role creates: a list of name and password.
 ai_trader_agents: []
 
@@ -22,7 +27,7 @@ ai_trader_egress_domains:
 # renovate: datasource=docker
 ai_trader_postgres_image: docker.io/library/postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
 # renovate: datasource=docker
-ai_trader_cache_image: ghcr.io/valkey-io/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
+ai_trader_cache_image: docker.io/valkey/valkey:9.2.2-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c
 # renovate: datasource=docker
 ai_trader_front_image: docker.io/nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
 # renovate: datasource=docker
