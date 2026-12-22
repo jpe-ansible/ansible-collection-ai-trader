@@ -10,7 +10,7 @@ Docker Engine 28.0 or newer (for the `isolated` gateway mode) and Docker Compose
 
 | Container | Networks | Purpose |
 | --- | --- | --- |
-| `front` | `edge`, `internal` | Publishes the page and API. Refuses registration, sign-up codes, token recovery and password reset. |
+| `front` | `edge`, `internal` | Publishes the page and API. Refuses registration, sign-up codes, token recovery and password reset. Tells the browser to load content from this address only. |
 | `api`, `worker` | `internal` | The application. |
 | `db`, `cache` | `internal` | PostgreSQL and Valkey. |
 | `egress` | `outside`, `internal` | Forward proxy. Opens port 443 to `ai_trader_egress_domains` and nothing else. |

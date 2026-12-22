@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Builds AI-Trader from its pinned source commit. The build needs the internet; the result does not.
+# Builds AI-Trader from its pinned source commit. The build needs the source repository and a package source; the result needs neither.
 FROM docker.io/library/node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS page
 ADD https://github.com/HKUDS/AI-Trader.git#011f8913b3076ddf59400a1225062b095b7d9868 /src
 ARG NPM_CONFIG_REGISTRY
