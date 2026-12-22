@@ -46,6 +46,10 @@
           retries: 15
           delay: 1
 
+        - name: Assert that the page may load its own content only
+          ansible.builtin.assert:
+            that: ai_trader_front_login.content_security_policy is search("default-src 'self';")
+
         - name: Assert that every registration and account recovery endpoint is refused
           ansible.builtin.uri:
             url: "{{ ai_trader_front_address }}{{ item }}"

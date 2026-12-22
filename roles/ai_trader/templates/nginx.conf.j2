@@ -4,6 +4,9 @@ server {
   server_tokens off;
   client_max_body_size 1m;
 
+  # The viewer's browser loads nothing from other sites. The page sets inline styles.
+  add_header Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:" always;
+
   # Accounts are created from inside the application container only.
   location ~* ^/api/(claw/agents/(selfRegister|token-recovery|password-reset)|users/(send-code|register))(/|$) {
     return 403;
