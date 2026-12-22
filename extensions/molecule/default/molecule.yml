@@ -1,0 +1,27 @@
+---
+dependency:
+  name: galaxy
+  options:
+    role-file: ${MOLECULE_PROJECT_DIRECTORY}/requirements.yml
+    requirements-file: ${MOLECULE_PROJECT_DIRECTORY}/requirements.yml
+
+ansible:
+  cfg:
+    defaults:
+      roles_path: ${MOLECULE_PROJECT_DIRECTORY}/roles
+      collections_path: ${MOLECULE_PROJECT_DIRECTORY}/.ansible/collections
+  executor:
+    backend: ansible-playbook
+    args:
+      ansible_playbook:
+        - --inventory=localhost,
+  playbooks:
+    converge: converge.yml
+
+scenario:
+  name: default
+  test_sequence:
+    - dependency
+    - syntax
+    - converge
+    - idempotence

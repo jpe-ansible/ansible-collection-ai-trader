@@ -1,0 +1,54 @@
+---
+name: CI Gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  collection:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: jpe-ansible/.github/.github/workflows/_collection-ci.yml@v0
+    with:
+      molecule_enabled: true
+      molecule_scenarios: '["default"]'
+      molecule_roles_path: roles
+      molecule_python_version: '3.13'
+      molecule_python_install_mode: pip_requirements
+      molecule_requirements_files: '["requirements-ci.txt"]'
+      repository_test_command: |
+        python -m pip install -r requirements-ci.txt
+        ansible-galaxy collection install -r requirements.yml
+        sanity_source="${RUNNER_TEMP}/ansible_collections/jacobpevans/ai_trader"
+        mkdir -p "$sanity_source"
+        git archive HEAD | tar -x -C "$sanity_source"
+        (cd "$sanity_source" && ansible-test sanity --docker)
+        ANSIBLE_ROLES_PATH=roles ansible-playbook -i localhost, tests/syntax.yml --syntax-check
+        ansible-playbook -i localhost, tests/front.yml
+        ansible-playbook -i localhost, tests/egress.yml
+
+  gate:
+    needs: collection
+    if: ${{ always() }}
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: write
+    uses: JacobPEvans/.github/.github/workflows/_ci-gate.yml@v1
+    with:
+      profile: docs
+      caller_jobs: ${{ toJSON(needs) }}
+      major_tag_follows_main: true
+    secrets:
+      GH_ACTION_RELEASE_PLEASE_PRIVATE_KEY: ${{ secrets.GH_ACTION_RELEASE_PLEASE_PRIVATE_KEY }}

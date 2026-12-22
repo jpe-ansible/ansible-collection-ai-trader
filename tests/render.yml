@@ -1,0 +1,64 @@
+---
+- name: Verify the rendered AI-Trader network contract
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [../roles/ai_trader/defaults/main.yml]
+  vars:
+    ansible_managed: Ansible managed
+    ai_trader_templates: "{{ playbook_dir }}/../roles/ai_trader/templates"
+    ai_trader_compose: "{{ lookup('ansible.builtin.template', ai_trader_templates ~ '/compose.yml.j2') | from_yaml }}"
+    ai_trader_squid: "{{ lookup('ansible.builtin.template', ai_trader_templates ~ '/squid.conf.j2') }}"
+  tasks:
+    - name: Assert that only the proxy has a route out
+      ansible.builtin.assert:
+        that:
+          - ai_trader_compose.networks.internal.internal
+          - ai_trader_compose.networks.internal.driver_opts['com.docker.network.bridge.gateway_mode_ipv4'] == 'isolated'
+          - ai_trader_compose.networks.edge.driver_opts['com.docker.network.bridge.enable_ip_masquerade'] == 'false'
+          - ai_trader_on_outside == ['egress']
+          - ai_trader_on_edge == ['front']
+          - ai_trader_publishing == ['front']
+        quiet: true
+      vars:
+        ai_trader_services: "{{ ai_trader_compose.services | dict2items }}"
+        ai_trader_on_outside: "{{ ai_trader_services | selectattr('value.networks', 'contains', 'outside') | map(attribute='key') | list }}"
+        ai_trader_on_edge: "{{ ai_trader_services | selectattr('value.networks', 'contains', 'edge') | map(attribute='key') | list }}"
+        ai_trader_publishing: "{{ ai_trader_services | selectattr('value.ports', 'defined') | map(attribute='key') | list }}"
+
+    - name: Assert that every container is locked down
+      ansible.builtin.assert:
+        that:
+          - item.value.read_only
+          - item.value.cap_drop == ['ALL']
+          - item.value.security_opt == ['no-new-privileges:true']
+          - item.value.mem_limit is defined and item.value.pids_limit is defined
+          - "'@sha256:' in item.value.image"
+          - item.value.cap_add is not defined and item.value.privileged is not defined
+        quiet: true
+      loop: "{{ ai_trader_compose.services | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    - name: Assert that the application holds no model or broker setting
+      ansible.builtin.assert:
+        that:
+          - ai_trader_compose.services.worker.environment | select('search', 'OPENROUTER|ALPACA|WALLET') | list | length == 0
+          - ai_trader_compose.services.worker.environment.CLAWTRADER_CORS_ORIGINS == ai_trader_url
+        quiet: true
+
+    - name: Assert that the proxy matches names only and refuses unlisted ones before any lookup
+      ansible.builtin.assert:
+        that:
+          - ai_trader_squid | regex_findall('(?m)^acl market_data .*$') == ['acl market_data dstdomain -n ' ~ ai_trader_egress_domains | join(' ')]
+          - ai_trader_squid | regex_findall('(?m)^http_access .*$') == ai_trader_access_rules
+          - "'ai4trade.ai' not in ai_trader_squid"
+        quiet: true
+      vars:
+        ai_trader_access_rules:
+          - http_access deny !connect_method
+          - http_access deny !tls_port
+          - http_access deny !market_data
+          - http_access deny not_public
+          - http_access allow market_data
+          - http_access deny all

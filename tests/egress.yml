@@ -1,0 +1,74 @@
+---
+# Needs Docker: runs the pinned Squid image with the rendered configuration. Opens no outside connection.
+- name: Verify that the egress proxy refuses everything it does not list
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [../roles/ai_trader/defaults/main.yml]
+  vars:
+    ai_trader_proxy_container: ai-trader-egress-test
+  tasks:
+    - name: Test the egress proxy
+      block:
+        - name: Create a directory for the rendered configuration
+          ansible.builtin.tempfile:
+            state: directory
+          register: ai_trader_proxy_dir
+
+        - name: Render the egress configuration
+          ansible.builtin.template:
+            src: ../roles/ai_trader/templates/squid.conf.j2
+            dest: "{{ ai_trader_proxy_dir.path }}/squid.conf"
+            mode: '0644'
+
+        # The same user, limits and writable paths as the egress service in compose.yml.j2.
+        - name: Start the egress proxy
+          ansible.builtin.command:
+            argv:
+              - docker
+              - run
+              - --detach
+              - --name={{ ai_trader_proxy_container }}
+              - --publish=127.0.0.1:13128:3128
+              - --user=13:13
+              - --read-only
+              - --cap-drop=ALL
+              - --security-opt=no-new-privileges:true
+              - --tmpfs=/tmp:size=8m
+              - --tmpfs=/run:size=1m,uid=13,gid=13
+              - --tmpfs=/var/spool/squid:size=8m,uid=13,gid=13
+              - --tmpfs=/var/log/squid:size=8m,uid=13,gid=13
+              - --volume={{ ai_trader_proxy_dir.path }}/squid.conf:/etc/squid/squid.conf:ro
+              - --entrypoint=squid
+              - "{{ ai_trader_egress_image }}"
+              - -N
+              - -f
+              - /etc/squid/squid.conf
+          changed_when: true
+
+        - name: Assert that an unlisted name, a plain address and port 80 are refused
+          ansible.builtin.uri:
+            url: "{{ item }}"
+          environment:
+            https_proxy: http://127.0.0.1:13128
+            no_proxy: ''
+          register: ai_trader_proxy_refusal
+          failed_when: "'Tunnel connection failed: 403' not in ai_trader_proxy_refusal.msg | default('')"
+          until: ai_trader_proxy_refusal is succeeded
+          retries: 15
+          delay: 1
+          loop:
+            - https://example.com/
+            - https://192.0.2.1/
+            - https://finance.yahoo.com:80/
+      always:
+        - name: Remove the egress proxy
+          ansible.builtin.command:
+            argv: [docker, rm, --force, "{{ ai_trader_proxy_container }}"]
+          changed_when: true
+
+        - name: Remove the rendered configuration
+          ansible.builtin.file:
+            path: "{{ ai_trader_proxy_dir.path }}"
+            state: absent
+          when: ai_trader_proxy_dir.path is defined

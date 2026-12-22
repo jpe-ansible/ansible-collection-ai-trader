@@ -1,0 +1,31 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy the AI-Trader paper-trading platform.
+    options:
+      ai_trader_image:
+        type: str
+        required: true
+        description: AI-Trader image reference with a sha256 digest.
+      ai_trader_url:
+        type: str
+        required: true
+        description: HTTPS address of the page.
+      ai_trader_database_password:
+        type: str
+        required: true
+        description: Password of the application's own database.
+      ai_trader_agents:
+        type: list
+        elements: dict
+        default: []
+        description: Trading accounts to create.
+        options:
+          name:
+            type: str
+            required: true
+            description: Account name.
+          password:
+            type: str
+            required: true
+            description: Account password, at least 16 characters.

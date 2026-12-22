@@ -1,0 +1,3 @@
+---
+minor_changes:
+  - Add the AI-Trader role with an internal network, one egress proxy and blocked registration endpoints.
