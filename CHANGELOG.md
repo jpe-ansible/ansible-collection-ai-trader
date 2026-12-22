@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/jpe-ansible/ansible-collection-ai-trader/compare/0.4.0...0.5.0) (2026-12-22)
+
+
+### Features
+
+* **ai_trader:** limit the page to its own content ([#7](https://github.com/jpe-ansible/ansible-collection-ai-trader/issues/7)) ([4e0aaca](https://github.com/jpe-ansible/ansible-collection-ai-trader/commit/4e0aaca72a957213cb4cd7981dd557b1f3958d2e))
+
 ## [0.4.0](https://github.com/jpe-ansible/ansible-collection-ai-trader/compare/0.3.0...0.4.0) (2026-12-22)
 
 
