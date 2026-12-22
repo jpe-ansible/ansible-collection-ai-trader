@@ -22,9 +22,17 @@
           vars:
             ai_trader_project_dir: "{{ ai_trader_image_dir.path }}"
 
+        - name: Read the loaded image's name
+          community.docker.docker_host_info:
+            images: true
+            images_filters:
+              reference: ai-trader
+          register: ai_trader_loaded
+
         - name: Load the application's packages inside the image
           ansible.builtin.command:
-            argv: [docker, run, --rm, --network, none, --read-only, "{{ ai_trader_image }}", python, -c, "import fastapi, psycopg, redis"]
+            argv:
+              [docker, run, --rm, --network, none, --read-only, "{{ ai_trader_loaded.images[0].RepoTags[0] }}", python, -c, "import fastapi, psycopg, redis"]
           changed_when: false
       always:
         - name: Remove the project directory
