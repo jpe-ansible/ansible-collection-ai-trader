@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/jpe-ansible/ansible-collection-ai-trader/compare/0.3.0...0.4.0) (2026-12-22)
+
+
+### Features
+
+* **ai_trader:** accept build arguments for the image ([#5](https://github.com/jpe-ansible/ansible-collection-ai-trader/issues/5)) ([b085a7d](https://github.com/jpe-ansible/ansible-collection-ai-trader/commit/b085a7d0e7c31a64664d2d36243e83b8419d5001))
+
 ## [0.3.0](https://github.com/jpe-ansible/ansible-collection-ai-trader/compare/0.2.0...0.3.0) (2026-12-22)
 
 
