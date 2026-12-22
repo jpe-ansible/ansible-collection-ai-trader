@@ -34,6 +34,7 @@
       community.docker.docker_image_build:
         name: "{{ ai_trader_image }}"
         path: "{{ ai_trader_build_dir.path }}"
+        args: "{{ ai_trader_build_args }}"
         outputs:
           - type: docker
             dest: "{{ ai_trader_build_dir.path }}/image.tar"

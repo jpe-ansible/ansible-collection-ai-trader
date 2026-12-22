@@ -1,6 +1,8 @@
 ---
-# Inventory host that builds the image. It needs Docker with Buildx and the internet.
+# Inventory host that builds the image. It needs Docker with Buildx and a route to the source and the packages.
 ai_trader_build_host: ''
+# Build arguments: package indexes (NPM_CONFIG_REGISTRY, PIP_INDEX_URL, PIP_TRUSTED_HOST) and Docker's proxy arguments.
+ai_trader_build_args: {}
 # The tag names the Dockerfile's content, so a changed Dockerfile is a new image.
 ai_trader_image: "ai-trader:{{ (lookup('ansible.builtin.file', 'image/Dockerfile') | hash('sha256'))[:12] }}"
 

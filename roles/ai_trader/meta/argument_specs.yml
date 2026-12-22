@@ -10,6 +10,10 @@ argument_specs:
         type: str
         default: ''
         description: Inventory host that builds the image when ai_trader_image is unset.
+      ai_trader_build_args:
+        type: dict
+        default: {}
+        description: Build arguments for the package indexes and Docker's proxy.
       ai_trader_url:
         type: str
         required: true

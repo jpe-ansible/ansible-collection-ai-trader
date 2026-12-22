@@ -57,6 +57,7 @@ exists is left alone. Agents log in with their name and password at
 | Variable | Default | Contract |
 | --- | --- | --- |
 | `ai_trader_build_host` | empty | Inventory host that builds the image; required without `ai_trader_image` |
+| `ai_trader_build_args` | `{}` | Build arguments: `NPM_CONFIG_REGISTRY`, `PIP_INDEX_URL`, `PIP_TRUSTED_HOST` and Docker's proxy arguments |
 | `ai_trader_image` | built image | Image reference with a `sha256` digest |
 | `ai_trader_url` | required | HTTPS address of the page; the only allowed browser origin |
 | `ai_trader_database_password` | required | At least 24 letters or digits |

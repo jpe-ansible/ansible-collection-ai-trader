@@ -6,6 +6,9 @@
   gather_facts: false
   vars:
     ai_trader_build_host: localhost
+    ai_trader_build_args:
+      NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
+      PIP_INDEX_URL: https://pypi.org/simple/
   tasks:
     - name: Test the image build
       block:
