@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/jpe-ansible/ansible-collection-ai-trader/compare/0.2.0...0.3.0) (2026-12-22)
+
+
+### Features
+
+* **image:** build the image on a build host and load it ([#3](https://github.com/jpe-ansible/ansible-collection-ai-trader/issues/3)) ([87acdcf](https://github.com/jpe-ansible/ansible-collection-ai-trader/commit/87acdcf903b8a7c779dd27784eee2e28c878735b))
+
 ## [0.2.0](https://github.com/jpe-ansible/ansible-collection-ai-trader/compare/0.1.0...0.2.0) (2026-12-22)
 
 
