@@ -1,0 +1,6 @@
+---
+- name: Restart AI-Trader proxies
+  community.docker.docker_compose_v2:
+    project_src: "{{ ai_trader_project_dir }}"
+    services: [front, egress]
+    state: restarted

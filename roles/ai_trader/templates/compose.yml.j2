@@ -1,0 +1,142 @@
+# {{ ansible_managed }}
+x-locked: &locked
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  # Application output stays on the guest: it can contain account codes.
+  logging:
+    driver: local
+
+x-app: &app
+  <<: *locked
+  image: {{ ai_trader_image | to_json }}
+  networks: [internal]
+  mem_limit: 1g
+  pids_limit: 256
+  tmpfs:
+    - /tmp:size=128m
+    - /app/service/server/logs:size=64m,uid=10001,gid=10001
+
+x-env: &env
+  ENVIRONMENT: production
+  DATABASE_URL: {{ ('postgresql://ai_trader:' ~ ai_trader_database_password ~ '@db:5432/ai_trader') | to_json }}
+  REDIS_ENABLED: "true"
+  REDIS_URL: redis://cache:6379/0
+  CLAWTRADER_CORS_ORIGINS: {{ ai_trader_url | to_json }}
+  HTTPS_PROXY: http://egress:3128
+  HTTP_PROXY: http://egress:3128
+  NO_PROXY: localhost,127.0.0.1,api,db,cache
+
+services:
+  front:
+    <<: *locked
+    image: {{ ai_trader_front_image }}
+    networks: [edge, internal]
+    ports:
+      - {{ (ai_trader_bind_address ~ ':' ~ ai_trader_port ~ ':8080') | to_json }}
+    mem_limit: 128m
+    pids_limit: 64
+    tmpfs: ["/tmp:size=16m"]
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    # nginx looks up the api address only when it starts.
+    depends_on:
+      api:
+        condition: service_healthy
+        restart: true
+
+  api:
+    <<: *app
+    environment:
+      <<: *env
+      AI_TRADER_BACKGROUND_TASKS_IN_API: "false"
+      API_STDERR_LOG: "true"
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_healthy
+
+  worker:
+    <<: *app
+    command: [python, worker.py]
+    environment: *env
+    depends_on:
+      api:
+        condition: service_healthy
+      egress:
+        condition: service_started
+
+  db:
+    <<: *locked
+    image: {{ ai_trader_postgres_image }}
+    user: "70:70"
+    networks: [internal]
+    mem_limit: 512m
+    pids_limit: 128
+    shm_size: 128m
+    tmpfs:
+      - /tmp:size=16m
+      - /run/postgresql:size=1m,uid=70,gid=70
+    environment:
+      POSTGRES_USER: ai_trader
+      POSTGRES_DB: ai_trader
+      POSTGRES_PASSWORD: {{ ai_trader_database_password | to_json }}
+    volumes:
+      - {{ (ai_trader_data_dir ~ '/postgres:/var/lib/postgresql') | to_json }}
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, ai_trader, -d, ai_trader]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  cache:
+    <<: *locked
+    image: {{ ai_trader_cache_image }}
+    user: "999:1000"
+    command: [valkey-server, --save, "", --appendonly, "no", --maxmemory, 96mb, --maxmemory-policy, volatile-lru]
+    networks: [internal]
+    mem_limit: 128m
+    pids_limit: 64
+    tmpfs: ["/data:size=1m"]
+    healthcheck:
+      test: [CMD, valkey-cli, ping]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  egress:
+    <<: *locked
+    image: {{ ai_trader_egress_image }}
+    user: "13:13"
+    entrypoint: [squid]
+    command: [-N, -f, /etc/squid/squid.conf]
+    networks: [internal, outside]
+    mem_limit: 128m
+    pids_limit: 64
+    tmpfs:
+      - /tmp:size=8m
+      - /run:size=1m,uid=13,gid=13
+      - /var/spool/squid:size=8m,uid=13,gid=13
+      - /var/log/squid:size=8m,uid=13,gid=13
+    volumes:
+      - ./squid.conf:/etc/squid/squid.conf:ro
+
+networks:
+  # The bridge has no address on the host, so nothing on this network can reach the host's services.
+  internal:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+  # Port publishing works here; without address translation nothing on it can open a connection out.
+  edge:
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+  outside: {}

@@ -1,0 +1,78 @@
+---
+# Needs Docker: runs the pinned front image with the rendered configuration.
+- name: Verify that the published address refuses registration
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [../roles/ai_trader/defaults/main.yml]
+  vars:
+    ai_trader_front_container: ai-trader-front-test
+    ai_trader_front_address: http://127.0.0.1:18080
+  tasks:
+    - name: Test the front proxy
+      block:
+        - name: Create a directory for the rendered configuration
+          ansible.builtin.tempfile:
+            state: directory
+          register: ai_trader_front_dir
+
+        - name: Render the front configuration
+          ansible.builtin.template:
+            src: ../roles/ai_trader/templates/nginx.conf.j2
+            dest: "{{ ai_trader_front_dir.path }}/default.conf"
+            mode: '0644'
+
+        # The api name points at the container itself, where nothing listens.
+        - name: Start the front proxy without an application behind it
+          ansible.builtin.command:
+            argv:
+              - docker
+              - run
+              - --detach
+              - --name={{ ai_trader_front_container }}
+              - --publish=127.0.0.1:18080:8080
+              - --add-host=api:127.0.0.1
+              - --volume={{ ai_trader_front_dir.path }}/default.conf:/etc/nginx/conf.d/default.conf:ro
+              - "{{ ai_trader_front_image }}"
+          changed_when: true
+
+        - name: Assert that login is passed on to the application
+          ansible.builtin.uri:
+            url: "{{ ai_trader_front_address }}/api/claw/agents/login"
+            method: POST
+            status_code: 502
+          register: ai_trader_front_login
+          until: ai_trader_front_login is succeeded
+          retries: 15
+          delay: 1
+
+        - name: Assert that every registration and account recovery endpoint is refused
+          ansible.builtin.uri:
+            url: "{{ ai_trader_front_address }}{{ item }}"
+            method: POST
+            status_code: 403
+          loop:
+            - /api/claw/agents/selfRegister
+            - /api/claw/agents/selfRegister/
+            - /api//claw/agents//selfRegister
+            - /api/users/send-code
+            - /api/users/send-code/
+            - /api//users//send-code
+            - /api/users/register
+            - /api/users/register/
+            - /api//users//register
+            - /api/claw/agents/token-recovery/request
+            - /api/claw/agents/token-recovery/confirm
+            - /api/claw/agents/password-reset/request
+            - /api/claw/agents/password-reset/confirm
+      always:
+        - name: Remove the front proxy
+          ansible.builtin.command:
+            argv: [docker, rm, --force, "{{ ai_trader_front_container }}"]
+          changed_when: true
+
+        - name: Remove the rendered configuration
+          ansible.builtin.file:
+            path: "{{ ai_trader_front_dir.path }}"
+            state: absent
+          when: ai_trader_front_dir.path is defined

@@ -1,0 +1,21 @@
+# {{ ansible_managed }}
+# The only way out for AI-Trader: TLS to the listed market-data hosts.
+http_port 3128
+acl tls_port port 443
+acl connect_method method CONNECT
+# -n: match the requested name only, never the reverse lookup of a requested address.
+acl market_data dstdomain -n {{ ai_trader_egress_domains | join(' ') }}
+acl not_public dst 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 240.0.0.0/4  # gitleaks:allow (RFC 1918 ranges)
+acl not_public dst ::1/128 fc00::/7 fe80::/10
+http_access deny !connect_method
+http_access deny !tls_port
+# Unlisted names are refused before not_public, which looks the name up.
+http_access deny !market_data
+http_access deny not_public
+http_access allow market_data
+http_access deny all
+
+cache deny all
+pid_filename none
+access_log stdio:/dev/stdout
+cache_log /dev/stderr

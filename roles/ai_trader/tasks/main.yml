@@ -1,0 +1,72 @@
+---
+- name: Validate AI-Trader settings
+  ansible.builtin.assert:
+    that:
+      - ai_trader_image is match('^\S+@sha256:[a-f0-9]{64}$')
+      - ai_trader_url is match('^https://[^/]+$')
+      - ai_trader_database_password is match('^[A-Za-z0-9]{24,}$')
+      - ai_trader_egress_domains | length > 0
+      - ai_trader_egress_domains | reject('match', '^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$') | list | length == 0
+      - ai_trader_agents | rejectattr('name', 'match', '^[a-z][a-z0-9-]{1,30}$') | list | length == 0
+      - ai_trader_agents | map(attribute='password') | map('length') | select('lt', 16) | list | length == 0
+    quiet: true
+  no_log: true
+
+- name: Create the AI-Trader project directory
+  ansible.builtin.file:
+    path: "{{ ai_trader_project_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Create the AI-Trader database directory
+  ansible.builtin.file:
+    path: "{{ ai_trader_data_dir }}/postgres"
+    state: directory
+    owner: '70'
+    group: '70'
+    mode: '0700'
+
+- name: Render the proxy configurations
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ ai_trader_project_dir }}/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop: [nginx.conf, squid.conf]
+  notify: Restart AI-Trader proxies
+
+- name: Render the Compose project
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ ai_trader_project_dir }}/compose.yml"
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+
+- name: Deploy AI-Trader and wait for its health checks
+  community.docker.docker_compose_v2:
+    project_src: "{{ ai_trader_project_dir }}"
+    state: present
+    remove_orphans: true
+    wait: true
+    wait_timeout: "{{ ai_trader_wait_timeout }}"
+  when: not ansible_check_mode
+
+- name: Create missing trading accounts
+  community.docker.docker_compose_v2_exec:
+    project_src: "{{ ai_trader_project_dir }}"
+    service: api
+    argv: [python, -c, "{{ lookup('ansible.builtin.file', 'create_account.py') }}"]
+    stdin: "{{ {'name': item.name, 'password': item.password} | to_json }}"
+    tty: false
+  register: ai_trader_account
+  changed_when: "'created' in ai_trader_account.stdout"
+  loop: "{{ ai_trader_agents }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+  when: not ansible_check_mode

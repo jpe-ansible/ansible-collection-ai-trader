@@ -1,0 +1,37 @@
+---
+namespace: jacobpevans
+name: ai_trader
+version: 0.1.0  # x-release-please-version
+readme: README.md
+authors:
+  - jpe-ansible
+description: Deploy the AI-Trader paper-trading platform with no direct route out.
+license:
+  - Apache-2.0
+dependencies:
+  community.docker: ">=3.13.0"
+tags:
+  - application
+  - docker
+  - trading
+repository: https://github.com/jpe-ansible/ansible-collection-ai-trader
+build_ignore:
+  - .ansible
+  - .github
+  - .direnv
+  - .venv
+  - .envrc
+  - .ansible-lint
+  - .gitignore
+  - .pre-commit-config.yaml
+  - flake.nix
+  - flake.lock
+  - renovate.json
+  - requirements-ci.txt
+  - AGENTS.md
+  - VERSION
+  - release-please-config.json
+  - .release-please-manifest.json
+  - tests
+  - extensions
+  - '*.tar.gz'
