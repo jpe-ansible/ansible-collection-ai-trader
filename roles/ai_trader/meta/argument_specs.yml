@@ -5,8 +5,11 @@ argument_specs:
     options:
       ai_trader_image:
         type: str
-        required: true
-        description: AI-Trader image reference with a sha256 digest.
+        description: AI-Trader image reference with a sha256 digest. Unset, the build host's image is used.
+      ai_trader_build_host:
+        type: str
+        default: ''
+        description: Inventory host that builds the image when ai_trader_image is unset.
       ai_trader_url:
         type: str
         required: true

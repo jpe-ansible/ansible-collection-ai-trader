@@ -1,4 +1,9 @@
 ---
+# Inventory host that builds the image. It needs Docker with Buildx and the internet.
+ai_trader_build_host: ''
+# The tag names the Dockerfile's content, so a changed Dockerfile is a new image.
+ai_trader_image: "ai-trader:{{ (lookup('ansible.builtin.file', 'image/Dockerfile') | hash('sha256'))[:12] }}"
+
 # Trading accounts the role creates: a list of name and password.
 ai_trader_agents: []
 

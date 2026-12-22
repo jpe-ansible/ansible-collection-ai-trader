@@ -6,7 +6,7 @@ the image and every input.
 
 ```yaml
 - role: jacobpevans.ai_trader.ai_trader
-  ai_trader_image: "registry.example.com/ai-trader@sha256:<digest>"
+  ai_trader_build_host: builder.example.com
   ai_trader_url: https://trader.example.com
   ai_trader_database_password: "{{ database_password }}"
 ```

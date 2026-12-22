@@ -24,14 +24,12 @@ capabilities, no privilege escalation, and memory and process limits.
 
 ## Image
 
-The collection publishes no AI-Trader image. Build one from the pinned source and
-push it to a private registry:
+The collection publishes no AI-Trader image. The role builds it from the pinned
+source on `ai_trader_build_host`, an inventory host with Docker, Buildx and internet
+access, and loads the archive on the application host. The tag is a hash of the
+Dockerfile, so the build runs only when that file changes or the image is missing.
 
-```sh
-docker buildx build --push --tag registry.example.com/ai-trader:011f8913 roles/ai_trader/files/image
-```
-
-Set `ai_trader_image` to the result, by digest.
+To use an image from your own registry instead, set `ai_trader_image` by digest.
 
 ## Use
 
@@ -41,7 +39,7 @@ Set `ai_trader_image` to the result, by digest.
   become: true
   roles:
     - role: jacobpevans.ai_trader.ai_trader
-      ai_trader_image: "registry.example.com/ai-trader@sha256:<digest>"
+      ai_trader_build_host: builder.example.com
       ai_trader_url: https://trader.example.com
       ai_trader_database_password: "{{ database_password }}"
       ai_trader_agents:
@@ -58,7 +56,8 @@ exists is left alone. Agents log in with their name and password at
 
 | Variable | Default | Contract |
 | --- | --- | --- |
-| `ai_trader_image` | required | Image reference with a `sha256` digest |
+| `ai_trader_build_host` | empty | Inventory host that builds the image; required without `ai_trader_image` |
+| `ai_trader_image` | built image | Image reference with a `sha256` digest |
 | `ai_trader_url` | required | HTTPS address of the page; the only allowed browser origin |
 | `ai_trader_database_password` | required | At least 24 letters or digits |
 | `ai_trader_agents` | `[]` | Trading accounts, each with `name` and `password` |
@@ -73,6 +72,7 @@ ansible-lint
 molecule test -s default
 ansible-playbook -i localhost, tests/front.yml
 ansible-playbook -i localhost, tests/egress.yml
+ANSIBLE_ROLES_PATH=roles ansible-playbook -i localhost, tests/image.yml
 ```
 
-The last two checks need Docker.
+The last three checks need Docker; `tests/image.yml` builds the image.

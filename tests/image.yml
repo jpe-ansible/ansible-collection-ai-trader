@@ -1,0 +1,34 @@
+---
+# Needs Docker and the internet: builds the pinned source and loads the result.
+- name: Verify that the build host delivers a working image
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    ai_trader_build_host: localhost
+  tasks:
+    - name: Test the image build
+      block:
+        - name: Create the project directory
+          ansible.builtin.tempfile:
+            state: directory
+          register: ai_trader_image_dir
+
+        - name: Build and load the image
+          ansible.builtin.include_role:
+            name: ai_trader
+            tasks_from: image
+            public: true
+          vars:
+            ai_trader_project_dir: "{{ ai_trader_image_dir.path }}"
+
+        - name: Load the application's packages inside the image
+          ansible.builtin.command:
+            argv: [docker, run, --rm, --network, none, --read-only, "{{ ai_trader_image }}", python, -c, "import fastapi, psycopg, redis"]
+          changed_when: false
+      always:
+        - name: Remove the project directory
+          ansible.builtin.file:
+            path: "{{ ai_trader_image_dir.path }}"
+            state: absent
+          when: ai_trader_image_dir.path is defined
