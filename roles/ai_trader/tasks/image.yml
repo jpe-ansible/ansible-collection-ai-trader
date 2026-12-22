@@ -4,6 +4,7 @@
     name: "{{ ai_trader_image }}"
   register: ai_trader_present_image
 
+# No become on the build host: a privileged fetch reads the whole archive into memory.
 - name: Build the AI-Trader image on the build host and load it here
   when: ai_trader_present_image.images | length == 0
   block:
@@ -12,6 +13,7 @@
         state: directory
       register: ai_trader_build_dir
       delegate_to: "{{ ai_trader_build_host }}"
+      become: false
 
     - name: Create the transfer directory
       ansible.builtin.tempfile:
@@ -26,6 +28,7 @@
         dest: "{{ ai_trader_build_dir.path }}/Dockerfile"
         mode: '0644'
       delegate_to: "{{ ai_trader_build_host }}"
+      become: false
 
     - name: Build the image into an archive
       community.docker.docker_image_build:
@@ -35,6 +38,7 @@
           - type: docker
             dest: "{{ ai_trader_build_dir.path }}/image.tar"
       delegate_to: "{{ ai_trader_build_host }}"
+      become: false
 
     - name: Fetch the archive
       ansible.builtin.fetch:
@@ -42,13 +46,12 @@
         dest: "{{ ai_trader_transfer_dir.path }}/image.tar"
         flat: true
       delegate_to: "{{ ai_trader_build_host }}"
+      become: false
 
     - name: Copy the archive to the host
       ansible.builtin.copy:
         src: "{{ ai_trader_transfer_dir.path }}/image.tar"
         dest: "{{ ai_trader_project_dir }}/image.tar"
-        owner: root
-        group: root
         mode: '0600'
 
     - name: Load the image
@@ -60,6 +63,7 @@
         path: "{{ ai_trader_build_dir.path }}"
         state: absent
       delegate_to: "{{ ai_trader_build_host }}"
+      become: false
       when: ai_trader_build_dir.path is defined
 
     - name: Remove the transfer directory

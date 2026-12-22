@@ -26,7 +26,7 @@ capabilities, no privilege escalation, and memory and process limits.
 
 The collection publishes no AI-Trader image. The role builds it from the pinned
 source on `ai_trader_build_host`, an inventory host with Docker, Buildx and internet
-access, and loads the archive on the application host. The tag is a hash of the
+access whose connection user may use Docker, and loads the archive on the application host. The tag is a hash of the
 Dockerfile, so the build runs only when that file changes or the image is missing.
 
 To use an image from your own registry instead, set `ai_trader_image` by digest.
