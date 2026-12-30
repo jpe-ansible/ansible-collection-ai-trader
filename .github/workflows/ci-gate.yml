@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 jobs:
-  collection:
+  collection-ci:
     permissions:
       contents: read
       pull-requests: read
@@ -40,7 +40,7 @@ jobs:
         ANSIBLE_ROLES_PATH=roles ansible-playbook -i localhost, tests/image.yml
 
   gate:
-    needs: collection
+    needs: collection-ci
     if: ${{ always() }}
     permissions:
       contents: read
